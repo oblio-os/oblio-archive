@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Builds the archive from the channel files into public/, unsigned (tools/sign-archive signs it).
+#   tools/build-archive
+#
+# Each line of channels/CHANNEL names one package:   SOURCE VERSION FILE SHA256
+# FILE is downloaded from the GitHub release v<VERSION> of oblio-os/SOURCE (~ written as _, : as %, as git tags
+# need) and must match SHA256, and its own Package, Version and Source fields must match the line. Downloads are
+# kept in cache/; a cached file is checked the same way. Every .deb is copied as it is: never rebuilt.
+
+set -euo pipefail
+
+org=oblio-os
+archs=(amd64)
+here=$(cd "$(dirname "$0")/.." && pwd)
+cd "$here"
+
+die() { echo "build-archive: $*" >&2; exit 1; }
+
+rm -rf public work
+mkdir -p public cache work
+declare -A sums     # FILE -> SHA256, across all channels: one file name, one content
+
+for list in channels/*; do
+    chan=${list#channels/}
+    [[ $chan =~ ^[a-z0-9][a-z0-9.-]*$ ]] || die "bad channel name: $chan"
+    mkdir -p "work/$chan/pool"
+    unset pkgs; declare -A pkgs=()
+    n=0 count=0
+    while read -r source version file sha extra || [ -n "${source:-}" ]; do
+        n=$((n + 1))
+        at="$list line $n"
+        case $source in ''|'#'*) continue ;; esac
+        [ -n "$sha" ] && [ -z "$extra" ] || die "$at: expected SOURCE VERSION FILE SHA256"
+        [[ $source =~ ^[a-z0-9][a-z0-9+.-]+$ ]] || die "$at: bad source name $source"
+        [[ $sha =~ ^[0-9a-f]{64}$ ]] || die "$at: bad sha256"
+        [[ $file =~ ^[a-z0-9][a-z0-9+.-]+_[^_/]+_[a-z0-9]+\.deb$ ]] || die "$at: bad file name $file"
+        [ "${sums[$file]:-$sha}" = "$sha" ] || die "$at: $file is listed elsewhere with another sha256"
+        sums[$file]=$sha
+
+        deb=cache/$file
+        if ! { [ -f "$deb" ] && echo "$sha  $deb" | sha256sum -c --status; }; then
+            tag=v$(printf '%s' "$version" | tr '~:' '_%')
+            url=https://github.com/$org/$source/releases/download/$tag/$file
+            echo "Downloading $url"
+            curl -fsSL --retry 3 -o "$deb.part" "$url" || die "$at: could not download $url"
+            mv "$deb.part" "$deb"
+            echo "$sha  $deb" | sha256sum -c --status || die "$at: $file does not match its sha256"
+        fi
+
+        pkg=$(dpkg-deb -f "$deb" Package)
+        ver=$(dpkg-deb -f "$deb" Version)
+        arch=$(dpkg-deb -f "$deb" Architecture)
+        src=$(dpkg-deb -f "$deb" Source); src=${src%% *}; src=${src:-$pkg}
+        [ "$ver" = "$version" ] || die "$at: $file is version $ver, not $version"
+        [ "$src" = "$source" ] || die "$at: $file comes from source $src, not $source"
+        [ "$file" = "${pkg}_${ver#*:}_$arch.deb" ] || die "$at: $file should be named ${pkg}_${ver#*:}_$arch.deb"
+        [ -z "${pkgs[$pkg]:-}" ] || die "$at: $pkg is already in $chan (one version per channel)"
+        pkgs[$pkg]=1
+        count=$((count + 1))
+
+        case $source in lib?*) prefix=${source:0:4} ;; *) prefix=${source:0:1} ;; esac
+        pool=pool/main/$prefix/$source
+        mkdir -p "public/$pool" "work/$chan/$pool"
+        [ -f "public/$pool/$file" ] || cp "$deb" "public/$pool/$file"
+        ln -f "public/$pool/$file" "work/$chan/$pool/$file"
+    done < "$list"
+
+    # The channel's package lists, then its Release file (which lists their checksums; signing comes later).
+    for a in "${archs[@]}"; do
+        dir=public/dists/$chan/main/binary-$a
+        mkdir -p "$dir"
+        (cd "work/$chan" && apt-ftparchive --arch "$a" packages pool) > "$dir/Packages"
+        gzip -9nk "$dir/Packages"
+        xz -k "$dir/Packages"
+    done
+    apt-ftparchive \
+        -o APT::FTPArchive::Release::Origin=Oblio \
+        -o APT::FTPArchive::Release::Label=Oblio \
+        -o APT::FTPArchive::Release::Suite="$chan" \
+        -o APT::FTPArchive::Release::Codename="$chan" \
+        -o APT::FTPArchive::Release::Architectures="${archs[*]}" \
+        -o APT::FTPArchive::Release::Components=main \
+        -o APT::FTPArchive::Release::Description="Oblio, $chan channel" \
+        release "public/dists/$chan" > "work/$chan/Release"
+    mv "work/$chan/Release" "public/dists/$chan/Release"
+    echo "$chan: $count packages"
+done
+
+cp keys/oblio-archive-keyring.pgp keys/oblio-archive-keyring.asc site/index.html public/

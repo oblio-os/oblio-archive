@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Signs every channel in public/ (InRelease and Release.gpg) with the archive's signing subkey.
+#   OBLIO_SIGNING_KEY='<the armored secret subkey>' tools/sign-archive      (CI: from the archive secret)
+#   tools/sign-archive KEY-FILE
+#
+# Refuses unless: the key belongs to keys/oblio-archive-keyring.pgp, the primary key's secret is NOT in it, and
+# neither key expires within 6 months (a machine with an expired key can't get the update that renews it).
+# OBLIO_KEYRING=FILE checks against another public key instead (tools/test-archive uses a throwaway key).
+
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")/.." && pwd)
+cd "$here"
+keyring=${OBLIO_KEYRING:-keys/oblio-archive-keyring.pgp}
+margin=$((183 * 24 * 3600))
+
+die() { echo "sign-archive: $*" >&2; exit 1; }
+
+GNUPGHOME=$(mktemp -d)
+export GNUPGHOME
+trap 'gpgconf --kill all 2>/dev/null; rm -rf "$GNUPGHOME"' EXIT
+
+if [ $# -ge 1 ]; then
+    gpg --batch --quiet --import "$1"
+else
+    [ -n "${OBLIO_SIGNING_KEY:-}" ] || die "no key: set OBLIO_SIGNING_KEY or give a key file"
+    printf '%s\n' "$OBLIO_SIGNING_KEY" | gpg --batch --quiet --import
+fi
+
+primary=$(gpg --batch --with-colons --show-keys "$keyring" | awk -F: '$1 == "fpr" { print $10; exit }')
+pub_expiry=$(gpg --batch --with-colons --show-keys "$keyring" | awk -F: '$1 == "pub" { print $7; exit }')
+listing=$(gpg --batch --with-colons --list-secret-keys "$primary" 2>/dev/null) \
+    || die "the key given is not a subkey of $primary"
+[ "$(awk -F: '$1 == "sec" { print $15 }' <<<"$listing")" = "#" ] \
+    || die "the key given contains the primary secret key: CI must only ever get the subkey"
+
+# The signing subkey whose secret is here: capability s, not revoked or expired (field 2), secret present (15).
+read -r sub sub_expiry < <(awk -F: '
+    $1 == "ssb" { ok = ($12 ~ /s/ && $2 !~ /[rei]/ && $15 != "#"); until = $7 }
+    $1 == "fpr" && ok { print $10, until; exit }' <<<"$listing") || die "no usable signing subkey in the key given"
+
+now=$(date +%s)
+for e in "$pub_expiry" "$sub_expiry"; do
+    [ -z "$e" ] || [ "$e" -gt $((now + margin)) ] \
+        || die "a key expires on $(date -ud "@$e" +%F), within 6 months: extend it and ship oblio-keyring first"
+done
+echo "Signing with subkey $sub (expires $(date -ud "@$sub_expiry" +%F))"
+
+for release in public/dists/*/Release; do
+    dir=${release%/Release}
+    gpg --batch --yes --local-user "$sub!" --digest-algo SHA512 --clearsign -o "$dir/InRelease" "$release"
+    gpg --batch --yes --local-user "$sub!" --digest-algo SHA512 --armor --detach-sign -o "$release.gpg" "$release"
+    sqv --keyring "$keyring" "$release.gpg" "$release" >/dev/null || die "$release.gpg does not verify"
+    echo "Signed ${dir#public/dists/}"
+done

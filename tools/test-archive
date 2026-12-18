@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Builds, signs and checks the whole archive without the real key: signs with a throwaway key made on the spot.
+# Then breaks the result on purpose (a changed Release, a changed package list, a stranger's signature) and
+# expects check-archive to refuse each. Run on every pull request; needs no secrets.
+#   tools/test-archive
+
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")/.." && pwd)
+cd "$here"
+
+die() { echo "test-archive: $*" >&2; exit 1; }
+
+t=$(mktemp -d)
+trap 'for h in "$t"/gpg-*; do GNUPGHOME=$h gpgconf --kill all 2>/dev/null; done; rm -rf "$t"' EXIT
+
+# A throwaway key shaped like the real one: certify-only primary, signing subkey; CI gets only the subkey.
+throwaway() {
+    local home=$t/gpg-$1
+    mkdir -m 700 "$home"
+    GNUPGHOME=$home gpg --batch --quiet --pinentry-mode loopback --passphrase '' \
+        --quick-gen-key "Throwaway $1" ed25519 cert 1y 2>/dev/null
+    local fpr
+    fpr=$(GNUPGHOME=$home gpg --batch --with-colons --list-keys | awk -F: '$1 == "fpr" { print $10; exit }')
+    GNUPGHOME=$home gpg --batch --quiet --pinentry-mode loopback --passphrase '' --quick-add-key "$fpr" ed25519 sign 1y 2>/dev/null
+    GNUPGHOME=$home gpg --batch --export "$fpr" > "$t/$1.pgp"
+    GNUPGHOME=$home gpg --batch --armor --export-secret-subkeys "$fpr" > "$t/$1-sub.asc"
+    GNUPGHOME=$home gpgconf --kill all
+}
+throwaway test
+throwaway stranger
+
+tools/build-archive
+OBLIO_KEYRING=$t/test.pgp tools/sign-archive "$t/test-sub.asc"
+OBLIO_KEYRING=$t/test.pgp tools/check-archive
+
+cp -a public "$t/good"
+refuses() {   # refuses WHAT: check-archive must fail on the archive as it now is, then the good copy comes back
+    if OBLIO_KEYRING=$t/test.pgp tools/check-archive >"$t/out" 2>&1; then die "accepted: $1"; fi
+    echo "Refused, as it must: $1."
+    grep -E "^(E|check-archive):" "$t/out" | sed "s/^/    /" | head -3
+    rm -rf public && cp -a "$t/good" public
+}
+
+# A line of a signed Release changed after signing.
+chan=$(cd channels && ls | head -1)
+sed -i 's/^Label: Oblio$/Label: Changed/' "public/dists/$chan/InRelease"
+refuses "a signed Release changed after signing"
+
+# A package list changed after signing. (apt skips lists that the Release says are empty, so only when a channel
+# has packages.)
+for list in public/dists/*/main/binary-amd64/Packages; do
+    [ -s "$list" ] || continue
+    sed -i '0,/^Version: /s/^Version: .*/Version: 99/' "$list"
+    xz -kf "$list"; gzip -9nkf "$list"
+    refuses "a package list changed after signing"
+    break
+done
+
+# The whole archive signed by a key it does not trust.
+OBLIO_KEYRING=$t/stranger.pgp tools/sign-archive "$t/stranger-sub.asc" >/dev/null
+refuses "a signature by an untrusted key"
+
+rm -rf public
+echo "Test passed. (public/ removed: it held throwaway signatures.)"

@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Checks public/ the way a machine sees it: apt reads every channel trusting only the archive key (any error
+# fails), and every package the channel files name must be in its channel and download with the right checksum.
+#   tools/check-archive
+# OBLIO_KEYRING=FILE trusts another public key instead (tools/test-archive uses a throwaway key).
+
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")/.." && pwd)
+cd "$here"
+keyring=$(realpath "${OBLIO_KEYRING:-keys/oblio-archive-keyring.pgp}")
+
+die() { echo "check-archive: $*" >&2; exit 1; }
+
+t=$(mktemp -d)
+trap 'rm -rf "$t"' EXIT
+mkdir -p "$t/sources" "$t/lists/partial" "$t/cache/archives/partial" "$t/download"
+touch "$t/status"
+
+chans=$(cd channels && echo *)
+cat > "$t/sources/oblio.sources" <<EOF
+Types: deb
+URIs: file:$here/public
+Suites: $chans
+Components: main
+Signed-By: $keyring
+EOF
+
+# A private apt: only these sources, its own lists and cache, nothing installed. The machine's apt is untouched.
+apt=(-q -o Dir::Etc::SourceList=/dev/null -o Dir::Etc::SourceParts="$t/sources" -o Dir::State::Lists="$t/lists"
+     -o Dir::Cache="$t/cache" -o Dir::State::status="$t/status" -o Debug::NoLocking=1 -o APT::Architecture=amd64
+     -o APT::Sandbox::User=root)
+
+apt-get "${apt[@]}" -o APT::Update::Error-Mode=any update || die "apt refused the archive"
+
+checked=0
+for list in channels/*; do
+    chan=${list#channels/}
+    while read -r source version file sha _ || [ -n "${source:-}" ]; do
+        case $source in ''|'#'*) continue ;; esac
+        pkg=${file%%_*}
+        grep -q " $version | .* $chan/main " <<<"$(apt-cache "${apt[@]}" madison "$pkg")" \
+            || die "$pkg $version is not in $chan"
+        (cd "$t/download" && apt-get "${apt[@]}" download "$pkg=$version" >/dev/null) \
+            || die "$pkg $version does not download"
+        echo "$sha  $t/download/$file" | sha256sum -c --status || die "$file downloaded with another checksum"
+        rm -f "$t/download/$file"
+        checked=$((checked + 1))
+    done < "$list"
+done
+echo "Archive checked: apt accepts every channel ($chans); $checked packages found and downloaded intact."

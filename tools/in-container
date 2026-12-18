@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Runs one of the tools on this machine inside the same Debian 13 container CI uses.
+#   tools/in-container tools/test-archive
+
+set -euo pipefail
+
+image=debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
+here=$(cd "$(dirname "$0")/.." && pwd)
+
+docker run --rm --network=host -v "$here:/repo" -w /repo -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
+    "$image" bash -euo pipefail -c '
+    tools/setup
+    status=0
+    "$@" || status=$?
+    for d in public work cache; do [ ! -e "$d" ] || chown -R "$HOST_UID:$HOST_GID" "$d"; done
+    exit "$status"' bash "$@"

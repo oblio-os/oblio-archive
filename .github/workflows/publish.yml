@@ -1,0 +1,63 @@
+# Pull requests: build the archive and test it with a throwaway key (tools/test-archive). No secrets.
+# main: build the archive, sign it with the archive key, check it as apt would, publish it to GitHub Pages.
+#   Signing runs in the "archive" environment: only from main, and only after Tudor approves the run.
+
+name: Publish
+
+on:
+  push:
+    branches: [main]
+    paths: ['channels/**', 'keys/*.pgp', 'site/**', 'tools/**', '.github/workflows/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    container: debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: tools/setup
+      - run: tools/test-archive
+
+  sign:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    container: debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
+    environment: archive
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: tools/setup
+      - run: tools/build-archive
+      - run: tools/sign-archive
+        env:
+          OBLIO_SIGNING_KEY: ${{ secrets.OBLIO_SIGNING_KEY }}
+      - run: tools/check-archive
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: public
+
+  deploy:
+    needs: sign
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

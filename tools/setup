@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Installs what the other tools need, inside the Debian 13 container they run in (CI, or tools/in-container).
+#   tools/setup
+
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+apt-get -qq update
+apt-get -qq install --no-install-recommends apt-utils ca-certificates curl gnupg sqv xz-utils >/dev/null

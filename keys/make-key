@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Makes Oblio's archive key, offline, in a throwaway container:
+#   keys/make-key OUT-FOLDER
+# A primary key (Ed25519, certify only, 10 years) and a signing subkey (Ed25519, sign only, 2 years). Out come:
+#   oblio-archive-keyring.pgp, .asc   the public key: what oblio-keyring ships, public anyway
+#   ci-signing-subkey.asc             the subkey's secret, no passphrase: into a GitHub secret, then delete it
+#   paper.txt                         the primary key on paper + its revocation certificate: print it twice, then
+#                                     delete it
+# The primary's secret leaves the container only as paper.txt.
+
+set -euo pipefail
+out=${1:?usage: keys/make-key OUT-FOLDER}
+here=$(cd "$(dirname "$0")" && pwd)
+mkdir -p "$out" && chmod 700 "$out" && out=$(cd "$out" && pwd)
+[[ -z $(ls -A "$out") ]] || { echo "error: $out isn't empty" >&2; exit 1; }
+
+docker build -q -t oblio-keytool -f "$here/Containerfile" "$here" >/dev/null
+docker run --rm -i $([[ -t 0 ]] && echo -t) --network=none --tmpfs /keys:mode=700 -v "$out:/out" \
+    -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" oblio-keytool bash -euo pipefail -c '
+export GNUPGHOME=/keys
+read -rsp "Passphrase for the primary key: " p1; echo
+read -rsp "Again: " p2; echo
+[[ $p1 == "$p2" && ${#p1} -ge 12 ]] || { echo "error: the two differ, or shorter than 12 characters" >&2; exit 1; }
+g() { gpg --batch --pinentry-mode loopback --passphrase-fd 3 "$@" 3<<<"$p1"; }
+
+g --quick-gen-key "Oblio Archive Key" ed25519 cert 10y 2>/dev/null
+fpr=$(gpg --list-keys --with-colons | awk -F: "/^fpr/{print \$10; exit}")
+g --quick-add-key "$fpr" ed25519 sign 2y 2>/dev/null
+
+gpg --export "$fpr" > /out/oblio-archive-keyring.pgp
+gpg --armor --export "$fpr" > /out/oblio-archive-keyring.asc
+# the subkey alone (the primary stays out), its passphrase removed so CI can sign unattended: in a scratch keyring
+# holding only the subkey, its passphrase changed to none (through the agent: gpg --passwd insists on the primary).
+# Everything secret stays in /keys, which is memory only.
+mkdir -m700 /keys/ci
+g --export-secret-subkeys "$fpr" | GNUPGHOME=/keys/ci gpg --batch -q --import 2>/dev/null
+grip=$(GNUPGHOME=/keys/ci gpg -K --with-keygrip --with-colons | awk -F: "/^ssb/{s=1} s&&/^grp/{print \$10; exit}")
+printf "%s" "$p1" > /keys/old; : > /keys/new
+GNUPGHOME=/keys/ci gpg-connect-agent "OPTION pinentry-mode=loopback" "/definqfile PASSPHRASE /keys/old" \
+    "/definqfile NEW_PASSPHRASE /keys/new" "PASSWD $grip" /bye >/dev/null
+rm /keys/old
+GNUPGHOME=/keys/ci gpg --armor --export-secret-subkeys "$fpr" > /out/ci-signing-subkey.asc
+[[ $(GNUPGHOME=/keys/ci gpg -K --with-colons | awk -F: "/^sec/{print \$15}") == "#" ]] || { echo "error: the primary leaked into the CI export" >&2; exit 1; }
+# prove CI can sign with no passphrase, and that the public key verifies it
+# (sqv: the verifier apt itself uses)
+echo test > /keys/t
+GNUPGHOME=/keys/ci gpg --batch --pinentry-mode loopback --passphrase "" -q --detach-sign -o /keys/t.sig /keys/t
+sqv --keyring /out/oblio-archive-keyring.pgp /keys/t.sig /keys/t >/dev/null
+echo "Subkey checked: signs without a passphrase, accepted by the verifier apt uses, the primary is not in it."
+
+g --export-secret-keys "$fpr" | paperkey --output-type base16 > /keys/secret.txt
+{
+  echo "OBLIO ARCHIVE KEY: PRIMARY (keep safe, never online)"
+  echo "Made $(date -u +%F). Fingerprint:"
+  gpg --fingerprint "$fpr" | sed -n 2p
+  echo
+  echo "Restore: get the public key (oblio-archive-keyring.pgp, in oblio-keyring), type the numbered lines below"
+  echo "into secret.txt (each ends with a checksum, so typos are caught), then:"
+  echo "  paperkey --pubring oblio-archive-keyring.pgp --secrets secret.txt | gpg --import"
+  echo "It is still protected by the passphrase."
+  echo
+  cat /keys/secret.txt
+  echo
+  echo "REVOCATION CERTIFICATE: importing it (gpg --import) declares the key dead. Only if the key is lost or stolen."
+  sed -n "/BEGIN PGP/,\$p" "$GNUPGHOME/openpgp-revocs.d/$fpr.rev" | sed "s/^:-----/-----/"
+} > /out/paper.txt
+
+# check the paper copy really brings the primary back
+mkdir -m700 /keys/check
+# (only the numbered lines, as someone would type them back from paper)
+grep -E "^ *[0-9]+: " /out/paper.txt > /keys/typed.txt
+paperkey --pubring /out/oblio-archive-keyring.pgp --secrets /keys/typed.txt --input-type base16 \
+    | GNUPGHOME=/keys/check gpg --batch -q --import 2>/dev/null
+[[ $(GNUPGHOME=/keys/check gpg -K --with-colons | awk -F: "/^sec/{print \$15}") != "#" ]]
+echo "Paper copy checked: the numbered lines alone bring the primary key back."
+
+chown -R "$HOST_UID:$HOST_GID" /out; chmod 600 /out/*
+echo; gpg -k "$fpr" | grep -E "^(pub|sub|      )"
+'
+echo; ls -l "$out"
