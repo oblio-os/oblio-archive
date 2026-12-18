@@ -1,2 +1,11 @@
 # Packages in the oblio-dev channel, one per line:  SOURCE VERSION FILE SHA256
 # (a release of oblio-os/SOURCE lists its lines in its notes; see README.md)
+oblio-core 0.1 oblio-apt-source_0.1_all.deb 397f5e420a9b3a6b92eae67de270c3b8e761972753a77ff675ae496ef127c022
+oblio-core 0.1 oblio-controllers_0.1_all.deb 8c4adb803679ca4638abde4756e7bda819f431af35d989d2085c2e7ee3a316f4
+oblio-core 0.1 oblio-core_0.1_all.deb 2ea1f6bf5626ee1aecc1a119ebe2769b7766ae276db17238e0f5bedd8d8d05c8
+oblio-core 0.1 oblio-devtools_0.1_all.deb 4d7d95d300b17d6087be7b34f7bc2b1696eef33d0779cf85c29ad7f0d981b4d0
+oblio-core 0.1 oblio-firmware-updates_0.1_all.deb e64d9bf911ce2bc8ee737f7c381a1272196781265a0c8abf00bb72c4ed34cece
+oblio-core 0.1 oblio-keyring_0.1_all.deb a3faac1a007131e51f76f429b77c94787ec30b90e53e84ef5efe32c210515c2c
+oblio-core 0.1 oblio-printing_0.1_all.deb 5badd24720514d4a08e3e15a42adc2776dc2eaabd3eb05bebb6cdeb53611458f
+oblio-core 0.1 oblio-tablets_0.1_all.deb da0954e754251ac96a5439aa479759af904d0445fbd922add37dea38f74feea1
+oblio-core 0.1 oblio-update_0.1_all.deb 24f5a892fb85d1b5a9a04d11d7f63ad455f27bcedc30d6a68f6e3840aa6cfeaf
