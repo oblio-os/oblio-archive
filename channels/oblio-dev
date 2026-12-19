@@ -1,11 +1,12 @@
 # Packages in the oblio-dev channel, one per line:  SOURCE VERSION FILE SHA256
 # (a release of oblio-os/SOURCE lists its lines in its notes; see README.md)
-oblio-core 0.1 oblio-apt-source_0.1_all.deb 397f5e420a9b3a6b92eae67de270c3b8e761972753a77ff675ae496ef127c022
-oblio-core 0.1 oblio-controllers_0.1_all.deb 8c4adb803679ca4638abde4756e7bda819f431af35d989d2085c2e7ee3a316f4
-oblio-core 0.1 oblio-core_0.1_all.deb 2ea1f6bf5626ee1aecc1a119ebe2769b7766ae276db17238e0f5bedd8d8d05c8
-oblio-core 0.1 oblio-devtools_0.1_all.deb 4d7d95d300b17d6087be7b34f7bc2b1696eef33d0779cf85c29ad7f0d981b4d0
-oblio-core 0.1 oblio-firmware-updates_0.1_all.deb e64d9bf911ce2bc8ee737f7c381a1272196781265a0c8abf00bb72c4ed34cece
-oblio-core 0.1 oblio-keyring_0.1_all.deb a3faac1a007131e51f76f429b77c94787ec30b90e53e84ef5efe32c210515c2c
-oblio-core 0.1 oblio-printing_0.1_all.deb 5badd24720514d4a08e3e15a42adc2776dc2eaabd3eb05bebb6cdeb53611458f
-oblio-core 0.1 oblio-tablets_0.1_all.deb da0954e754251ac96a5439aa479759af904d0445fbd922add37dea38f74feea1
-oblio-core 0.1 oblio-update_0.1_all.deb 24f5a892fb85d1b5a9a04d11d7f63ad455f27bcedc30d6a68f6e3840aa6cfeaf
+oblio-core 0.2 oblio-apt-source_0.2_all.deb 8447cd4fd3c2d9d013b5fe2973cea7d8ca9aa886f7fcd95999f35ac3ec88c5fe
+oblio-core 0.2 oblio-controllers_0.2_all.deb e34ba21186711c194460e0fd1bc7dfb3bd2270f8fc9c1b0acd08218e33db0904
+oblio-core 0.2 oblio-core_0.2_all.deb d9c80d248545ef4fac78855daed266d0115fe79c8008ceb7f1880ff2c7db1e4b
+oblio-core 0.2 oblio-devtools_0.2_all.deb 422e2c91e1e698d6ee4fb3de0a4161acfb400ff0c51d636f951b417122d08408
+oblio-core 0.2 oblio-firmware-updates_0.2_all.deb 56386a989fb1a9d4358e50ec1caaf1f14c3994087a950e1c5e68b89bec628d0e
+oblio-core 0.2 oblio-keyring_0.2_all.deb d00c85f47519d479ba9f2e8e15f11b836f35c0d0c653a8e9d94e5bd5ee5d2284
+oblio-core 0.2 oblio-printing_0.2_all.deb 0437afbe6545643ff18b2f7b8ed243d6cad00c3329205443af42253918c545e8
+oblio-core 0.2 oblio-rollback_0.2_all.deb 010b486f186b1e305dca413bdaabdf27d535aead4c551c562887ec268513b99e
+oblio-core 0.2 oblio-tablets_0.2_all.deb 729078d8faaac0e63603d325e2a5065bfee4f919b1ede1fc2483b86b2e503d0c
+oblio-core 0.2 oblio-update_0.2_all.deb 86338e62fa61a67fec3c96685d9dde00e70058c66b86996bb39aec71843d6410
