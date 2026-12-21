@@ -34,11 +34,11 @@ throwaway() {
 throwaway test
 throwaway stranger
 
-# a pretend installer release, in a folder: the real installers list plus two files of its own
+# a pretend installer release, in a folder, with a list of its own (the real list's lines point at real releases)
 v=2026.12.22 rel=$t/releases/oblio-installer/releases/download/v2026.12.22
 mkdir -p "$rel"
 head -c 3000000 /dev/urandom > "$rel/oblio-installer-$v-amd64.iso"; echo "pretend source" > "$rel/oblio-installer-$v-source.list"
-cp installers "$t/installers"
+grep '^#' installers > "$t/installers"
 for f in "$rel"/*; do echo "oblio-installer $v ${f##*/} $(sha256sum < "$f" | cut -d' ' -f1)" >> "$t/installers"; done
 export OBLIO_RELEASES=file://$t/releases OBLIO_INSTALLERS=$t/installers
 
