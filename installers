@@ -2,3 +2,8 @@
 # FILE is downloaded from the GitHub release v<VERSION> of oblio-os/SOURCE and must match SHA256. The archive then
 # publishes installer/SHA256SUMS with all of them, signed by the archive key (installer/SHA256SUMS.sign).
 # Each release lists its lines in its notes, ready to paste.
+oblio-installer 2026.12.21 oblio-installer-2026.12.21-amd64.iso 01295adc8eee29c7f15a9586236c2cabce9486d4420dd7a404846456bdc7bb0c
+oblio-installer 2026.12.21 oblio-installer-2026.12.21-amd64.packages ace855c12f8f09b743f067fbcbd9b6a5bc939f7a5c09856b78eb1cf8636a724d
+oblio-installer 2026.12.21 oblio-installer-2026.12.21-source.list bcc36d718fed5648631713c9528e3204bf492fc3e376953bacf29d23fb134d55
+oblio-installer 2026.12.21 oblio-installer-2026.12.21-source.tar.part1 c3f5c8942cc78cd0ea6bba8b6e900ffd9637d7bbb91a8031837f327648553ed3
+oblio-installer 2026.12.21 oblio-installer-2026.12.21-source.tar.part2 2a8dbd0d5fd5dc4cf424d8c064a94227e30f7d44dc8fa7714bbc459621e85fb2
