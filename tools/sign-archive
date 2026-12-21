@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Signs every channel in public/ (InRelease and Release.gpg) with the archive's signing subkey.
+# Signs every channel in public/ (InRelease and Release.gpg), and the installer files' checksums
+# (installer/SHA256SUMS.sign), with the archive's signing subkey.
 #   OBLIO_SIGNING_KEY='<the armored secret subkey>' tools/sign-archive      (CI: from the archive secret)
 #   tools/sign-archive KEY-FILE
 #
@@ -55,3 +56,9 @@ for release in public/dists/*/Release; do
     sqv --keyring "$keyring" "$release.gpg" "$release" >/dev/null || die "$release.gpg does not verify"
     echo "Signed ${dir#public/dists/}"
 done
+
+sums=public/installer/SHA256SUMS
+[ -f "$sums" ] || die "no $sums: run tools/build-archive first"
+gpg --batch --yes --local-user "$sub!" --digest-algo SHA512 --armor --detach-sign -o "$sums.sign" "$sums"
+sqv --keyring "$keyring" "$sums.sign" "$sums" >/dev/null || die "$sums.sign does not verify"
+echo "Signed installer/SHA256SUMS ($(grep -c . "$sums") files)"

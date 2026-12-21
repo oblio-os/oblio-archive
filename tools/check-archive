@@ -4,7 +4,8 @@
 # Checks public/ the way a machine sees it: apt reads every channel trusting only the archive key (any error
 # fails), and every package the channel files name must be in its channel and download with the right checksum.
 #   tools/check-archive
-# OBLIO_KEYRING=FILE trusts another public key instead (tools/test-archive uses a throwaway key).
+# OBLIO_KEYRING=FILE trusts another public key instead (tools/test-archive uses a throwaway key); OBLIO_INSTALLERS=FILE
+# another list of installer files.
 
 set -euo pipefail
 
@@ -50,4 +51,11 @@ for list in channels/*; do
         checked=$((checked + 1))
     done < "$list"
 done
-echo "Archive checked: apt accepts every channel ($chans); $checked packages found and downloaded intact."
+# The installer files' checksums: signed by the archive key, and exactly the files that installers names
+sums=public/installer/SHA256SUMS
+sqv --keyring "$keyring" "$sums.sign" "$sums" >/dev/null || die "installer/SHA256SUMS is not signed by the archive key"
+diff <(awk '$1 !~ /^#/ && NF {print $4"  "$3}' "${OBLIO_INSTALLERS:-installers}" | sort) <(sort "$sums") >/dev/null \
+    || die "installer/SHA256SUMS doesn't list exactly the files in installers"
+
+echo "Archive checked: apt accepts every channel ($chans); $checked packages found and downloaded intact;" \
+    "installer/SHA256SUMS signed, $(grep -c . "$sums") files."

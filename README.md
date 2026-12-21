@@ -30,6 +30,14 @@ release lists its lines in its notes, ready to paste.
 - **Promote:** copy the same lines into the next channel (replacing the older version of each package). The
   same file moves on unchanged; nothing is ever rebuilt.
 
+## Installer files
+
+The archive also vouches for the installer's releases. `installers` lists their files, one per line, in the same
+form: `oblio-installer VERSION FILE SHA256` (each installer release lists its lines in its notes). Each file is
+downloaded from that release and must match its checksum; then `installer/SHA256SUMS` and its signature
+`installer/SHA256SUMS.sign` are published next to the channels. How a user checks a download:
+[oblio-installer's README](https://github.com/oblio-os/oblio-installer#readme).
+
 ## What happens on a change
 
 - **Pull request:** the archive is built and signed with a throwaway key, checked the way apt reads it, then

@@ -1,0 +1,4 @@
+# Installer files that the archive vouches for, one per line:  SOURCE VERSION FILE SHA256
+# FILE is downloaded from the GitHub release v<VERSION> of oblio-os/SOURCE and must match SHA256. The archive then
+# publishes installer/SHA256SUMS with all of them, signed by the archive key (installer/SHA256SUMS.sign).
+# Each release lists its lines in its notes, ready to paste.

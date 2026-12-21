@@ -2,8 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Builds, signs and checks the whole archive without the real key: signs with a throwaway key made on the spot.
-# Then breaks the result on purpose (a changed Release, a changed package list, a stranger's signature) and
-# expects check-archive to refuse each. Run on every pull request; needs no secrets.
+# Then breaks the result on purpose (a changed Release, a changed package list, a stranger's signature, a changed
+# installer checksum list) and expects check-archive to refuse each, and build-archive to refuse an installer file
+# that doesn't match its line. Installer files come from a pretend release in a folder. Run on every pull request;
+# needs no secrets.
 #   tools/test-archive
 
 set -euo pipefail
@@ -32,6 +34,14 @@ throwaway() {
 throwaway test
 throwaway stranger
 
+# a pretend installer release, in a folder: the real installers list plus two files of its own
+v=2026.12.22 rel=$t/releases/oblio-installer/releases/download/v2026.12.22
+mkdir -p "$rel"
+head -c 3000000 /dev/urandom > "$rel/oblio-installer-$v-amd64.iso"; echo "pretend source" > "$rel/oblio-installer-$v-source.list"
+cp installers "$t/installers"
+for f in "$rel"/*; do echo "oblio-installer $v ${f##*/} $(sha256sum < "$f" | cut -d' ' -f1)" >> "$t/installers"; done
+export OBLIO_RELEASES=file://$t/releases OBLIO_INSTALLERS=$t/installers
+
 tools/build-archive
 OBLIO_KEYRING=$t/test.pgp tools/sign-archive "$t/test-sub.asc"
 OBLIO_KEYRING=$t/test.pgp tools/check-archive
@@ -58,6 +68,17 @@ for list in public/dists/*/main/binary-amd64/Packages; do
     refuses "a package list changed after signing"
     break
 done
+
+# The installer checksums changed after signing.
+sed -i '1s/^/0/' public/installer/SHA256SUMS     # adds a character: always a change
+refuses "a changed installer checksum list"
+
+# An installer file that doesn't match its line: one byte different in the release.
+printf x >> "$rel/oblio-installer-$v-amd64.iso"
+if tools/build-archive >"$t/out" 2>&1; then die "accepted: an installer file that doesn't match its line"; fi
+echo "Refused, as it must: an installer file that doesn't match its line."
+grep "^build-archive:" "$t/out" | sed "s/^/    /"
+rm -rf public && cp -a "$t/good" public
 
 # The whole archive signed by a key it does not trust.
 OBLIO_KEYRING=$t/stranger.pgp tools/sign-archive "$t/stranger-sub.asc" >/dev/null
