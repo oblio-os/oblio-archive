@@ -1,13 +1,13 @@
 # Packages in the oblio-stable channel, one per line:  SOURCE VERSION FILE SHA256
 # (a release of oblio-os/SOURCE lists its lines in its notes; see README.md)
-oblio-core 0.4.1 oblio-apt-source_0.4.1_all.deb 4bdb17127658d780d1434e7581ec19f0ba9bb3724686b7487d36227ae95887c4
-oblio-core 0.4.1 oblio-branding_0.4.1_all.deb 2dedabdd50b35f59e4cbf87685fdef24b3d3094b8d9f5f68396b54b01ac60ee9
-oblio-core 0.4.1 oblio-controllers_0.4.1_all.deb e85033c0739f46004e0613457f55bbc9d4f8e1005460e1f9cfd887f68f66677e
-oblio-core 0.4.1 oblio-core_0.4.1_all.deb 3b7b04d53aaa204e52e6fb5befe9828b1b0c4f276bbd1582d8f480ce9d9b7452
-oblio-core 0.4.1 oblio-devtools_0.4.1_all.deb 67aa0d6f4b828f656b9114e9790635611f46b4286f0b95ac1f8bddec0ac63147
-oblio-core 0.4.1 oblio-firmware-updates_0.4.1_all.deb 9deba19a90d49aae806169f94128a830681b495ba0059b112b6b3a65bff7a599
-oblio-core 0.4.1 oblio-keyring_0.4.1_all.deb 90a31ec4812d4f7e55eff0334caf597e76fb9b54790f12cadaddc59a09e9acab
-oblio-core 0.4.1 oblio-printing_0.4.1_all.deb 8b6ce35848b55c1a0ffb67a72551cb27a91e4e422e36b94e6a73906145d2d888
-oblio-core 0.4.1 oblio-rollback_0.4.1_all.deb cb411163e08fd8d0b8a4c2d0b0020d4126659a5440bc89f1cda8d5e9e07c82b9
-oblio-core 0.4.1 oblio-tablets_0.4.1_all.deb 4b57f9100262e29213e3f157174e31821fe4e1010acca1a503055ffb9ba1e4fb
-oblio-core 0.4.1 oblio-update_0.4.1_all.deb b432384be85cffa408e4ab0f415b994a6de6378497a5ed57f85a6d840dd9186c
+oblio-core 0.4.2 oblio-apt-source_0.4.2_all.deb fdb6c74968eb3fc607dcd5a5b098e3ffcd44ec24c4272277963ecac1a89372e7
+oblio-core 0.4.2 oblio-branding_0.4.2_all.deb b0e41cd7dd9968e728818b2b359e5e5fb2e42b2b389f31da124d04be30f4594c
+oblio-core 0.4.2 oblio-controllers_0.4.2_all.deb 6e3f921846f5ce3363193071333aff50dfaac37f03d6c15f9616cfa504df16de
+oblio-core 0.4.2 oblio-core_0.4.2_all.deb 999dcbe2b06920445cda0d3def47ce96f27196b2ba3eb8dd922ceb74996c8173
+oblio-core 0.4.2 oblio-devtools_0.4.2_all.deb 09b983424df864e2d50a04df1ee85ae6d941ef6bff068d0e0fad2a735c12ed95
+oblio-core 0.4.2 oblio-firmware-updates_0.4.2_all.deb 42a23d928f901236abca49c798c2462fa1a4b8a21c06ca87a676dae4274cb803
+oblio-core 0.4.2 oblio-keyring_0.4.2_all.deb 1d335e0335cdba347469fe5e8fde12d3b705b064df29392030ef0982a46a975b
+oblio-core 0.4.2 oblio-printing_0.4.2_all.deb b48ed65436dacf663a5fa7d76414d0d4b4c74970e2fb1f5a6edc4e792c9ad29d
+oblio-core 0.4.2 oblio-rollback_0.4.2_all.deb 55236ecad5b7edcc017ab12d06e006d1c81ada83626e9b26a3523eb808af4344
+oblio-core 0.4.2 oblio-tablets_0.4.2_all.deb da223496bea31f29485d05f4051163b386403dacf35f19e39cdb3e7621d5adee
+oblio-core 0.4.2 oblio-update_0.4.2_all.deb 3769ebe31cdaaf6168225c8df70462cbc8b782f65301f85a1330e79e93fcec42
