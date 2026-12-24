@@ -11,10 +11,12 @@ which channel, then publishes the signed archive.
 
 | Channel | For |
 |---|---|
-| `oblio-dev` | everything new, first |
-| `oblio-testing` | what is about to be released, and early previews |
+| `oblio-stable` | every Oblio machine. Only stable versions, each one approved |
+| `oblio-dev` | the old name of `oblio-stable` (a link to it), for machines that haven't updated since Oblio 0.4 |
+| `oblio-testing` | nothing: it's empty, and nothing goes in |
 
-`oblio-1`, the channel Oblio 1 users will read (Oblio on Debian 13), is added when Oblio 1 is close.
+The newest work, before it's stable, is somewhere else, with another key:
+[oblio-next](https://github.com/oblio-os/oblio-next). Nothing gets from there to here by itself.
 
 Each channel is a file in `channels/`, one package per line:
 
@@ -26,9 +28,7 @@ oblio-core 0.1 oblio-update_0.1_all.deb 69c9dae2...
 The file is taken from the GitHub release `vVERSION` of `oblio-os/SOURCE`, and must match its SHA256. Each
 release lists its lines in its notes, ready to paste.
 
-- **Add a release:** paste its lines into `channels/oblio-dev`.
-- **Promote:** copy the same lines into the next channel (replacing the older version of each package). The
-  same file moves on unchanged; nothing is ever rebuilt.
+- **Add a release:** paste its lines into `channels/oblio-stable`, replacing the older version of each package.
 
 ## Installer files
 
