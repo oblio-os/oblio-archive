@@ -12,3 +12,8 @@ oblio-installer 2026.12.22 oblio-installer-2026.12.22-amd64.packages 3ef11d493b2
 oblio-installer 2026.12.22 oblio-installer-2026.12.22-source.list 1cdfc980329b29b97f667351d5ceab1de6c9f1c6d613d7a2ee11aa9549179999
 oblio-installer 2026.12.22 oblio-installer-2026.12.22-source.tar.part1 d9d8e36f0b2e873ccb74d3104a11b6b63a1a8ae01e452eee9c78d629f1214379
 oblio-installer 2026.12.22 oblio-installer-2026.12.22-source.tar.part2 3a67a024b804eb7679a1914cbe9227e8efd01b15fda1ffe77addd078ccd07edf
+oblio-installer 2026.12.24 oblio-installer-2026.12.24-amd64.iso f518bb17fb3246357592de576744355557abd1c395b91704dfbb80d6138a45ce
+oblio-installer 2026.12.24 oblio-installer-2026.12.24-amd64.packages 9caf4f6876c29212db639e73d8446aa18812a98e7d7031135da58dc7b7e81e17
+oblio-installer 2026.12.24 oblio-installer-2026.12.24-source.list 376ef0e90c6fe374b3f57da4df4637ee35ece4ecfdf5c1ed3ead32af812c0c10
+oblio-installer 2026.12.24 oblio-installer-2026.12.24-source.tar.part1 922f253f128d0715dff9d9b76d1403cf46b2f42bfa09ac6137e9c78fe0acac32
+oblio-installer 2026.12.24 oblio-installer-2026.12.24-source.tar.part2 0802392236542d73c71fa00bfc58e5c50c334ebf20e2880f5696a146311b6fab
